@@ -10,18 +10,63 @@ const STORAGE_KEYS = [
 ];
 const LEGACY_KEYS = ["pomodoroTimerState", "itemTimerState", "taskTimers"];
 const POMODORO_PHASES = ["idle", "focus", "break"];
+const BACKGROUNDS = {
+    light: [
+        "leaves",
+        "pink-flowers",
+        "watercolor",
+        "blue-snow",
+        "canadian-dollar",
+        "double-bubble",
+        "sun",
+        "moroccan-flower",
+        "cork-board",
+        "paisley",
+        "restaurant",
+        "p6",
+        "pixel-heart",
+        "oriental",
+        "full-bloom",
+        "xmas",
+    ],
+    dark: [
+        "leaves_dark",
+        "moroccan-flower-dark",
+        "double-bubble-dark",
+        "circle-blues",
+        "vintage-wallpaper",
+        "hotel-wallpaper-black",
+        "diagonal-squares",
+        "wheat",
+        "christmas-black",
+        "denim",
+        "oriental-tiles",
+        "dark-paths",
+        "dark-grey-terrazzo",
+        "stars",
+        "pool_table",
+        "carbon_fibre",
+    ],
+};
 
 const alarmSound = new Audio("assets/audio/gong.mp3");
 const completionSound = new Audio("assets/audio/completion.mp3");
 
 const $ = id => document.getElementById(id);
 const itemInput = $("itemInput");
-const itemInputPhone = $("itemInput-phone");
 const pasteBtn = $("pasteBtn");
-const pasteBtnPhone = $("pasteBtn-phone");
 const addItemBtn = $("addItemBtn");
-const inputContainer = document.querySelector(".input-container");
-const inputContainerPhone = document.querySelector(".input-container-phone");
+const listView = $("listView");
+const focusView = $("focusView");
+const focusTaskName = $("focusTaskName");
+const focusProgressText = $("focusProgressText");
+const focusProgressBar = $("focusProgressBar");
+const focusProgressFill = $("focusProgressFill");
+const taskElapsedValue = $("taskElapsedValue");
+const timerContainer = $("timerContainer");
+const phaseLabel = $("phaseLabel");
+const ringProgress = $("ringProgress");
+const controls = $("controls");
 const pasteDropdown = $("pasteDropdown");
 const pasteInput = $("pasteInput");
 const editBtn = $("editBtn");
@@ -38,8 +83,6 @@ const soundsToggle = $("soundsToggle");
 const logo = $("logo");
 const pomodoroCheckbox = $("pomodoroCheckbox");
 const pomodoroSettings = $("pomodoroSettings");
-const toggleSettingsBtn = $("toggleSettings");
-const settingsLink = $("settingsLink");
 const focusDurationInput = $("focusDuration");
 const shortBreakDurationInput = $("shortBreakDuration");
 const longBreakDurationInput = $("longBreakDuration");
@@ -58,6 +101,9 @@ const DURATION_DEFAULTS = new Map([
     [longBreakDurationInput, 15],
 ]);
 
+const RING_CIRCUMFERENCE = 2 * Math.PI * 54;
+const RING_CAP = 4;
+const baseTitle = document.title;
 const pageLoadedAt = Date.now();
 let items = [];
 let completedLists = [];
@@ -66,13 +112,12 @@ let currentTaskId = null;
 let trackedTaskId = null;
 let trackingSince = null;
 let pomo = newPomodoroState();
-let backgroundData = null;
 let storageLocked = false;
 
 // ---------------------------------------------------------- storage
 
 function newPomodoroState() {
-    return { phase: "idle", endTime: null, paused: null, ended: false, breaks: 0 };
+    return { phase: "idle", endTime: null, paused: null, duration: null, ended: false, breaks: 0 };
 }
 
 function newId() {
@@ -149,6 +194,7 @@ function loadState() {
             phase: saved.phase,
             endTime: Number.isFinite(saved.endTime) ? saved.endTime : null,
             paused: Number.isFinite(saved.paused) ? saved.paused : null,
+            duration: Number.isFinite(saved.duration) ? saved.duration : null,
             ended: !!saved.ended,
             breaks: Number(saved.breaks) || 0,
         };
@@ -239,7 +285,6 @@ function createListItem(item) {
 function renderList() {
     todoList.replaceChildren(...items.map(createListItem));
     updateNumbers();
-    updateCurrentHighlight();
 }
 
 function updateNumbers() {
@@ -279,9 +324,9 @@ function addItem(text) {
     return true;
 }
 
-function addFromInput(input) {
-    if (addItem(input.value)) {
-        input.value = "";
+function addFromInput() {
+    if (addItem(itemInput.value)) {
+        itemInput.value = "";
     }
 }
 
@@ -384,20 +429,23 @@ function findUncompleted(direction) {
 
 function setCurrentTask(id) {
     currentTaskId = id;
-    updateCurrentHighlight();
+    renderFocusTask();
 }
 
-function updateCurrentHighlight() {
-    Array.from(todoList.children).forEach(listItem => {
-        listItem.classList.toggle("current", listItem.dataset.id === currentTaskId);
-    });
+function renderFocusTask() {
+    const item = currentItem();
+    const doneCount = items.filter(entry => entry.done).length;
+    focusTaskName.textContent = item ? item.text : "";
+    focusProgressText.textContent = `${doneCount} of ${items.length} done`;
+    focusProgressFill.style.width = items.length ? `${(doneCount / items.length) * 100}%` : "0";
+    focusProgressBar.setAttribute("aria-valuemax", String(items.length));
+    focusProgressBar.setAttribute("aria-valuenow", String(doneCount));
+    taskElapsedValue.textContent = formatDuration(item ? item.time : 0);
 }
 
 function startFocusMode() {
     commitOpenEdits();
     hidePasteDropdown();
-    pomodoroSettings.classList.remove("open");
-    toggleSettingsBtn.setAttribute("aria-expanded", "false");
     collapseCompletedLists();
 
     const first = firstUncompleted();
@@ -494,10 +542,10 @@ function applyFocusUI() {
     document.querySelectorAll(".hiddenWhenFocused").forEach(element => {
         element.classList.toggle("hidden", focusMode);
     });
-    todoList.classList.toggle("focusing", focusMode);
-    updateInputVisibility();
+    listView.hidden = focusMode;
+    focusView.hidden = !focusMode;
+    controls.classList.toggle("strict", strictModeCheckbox.checked);
     updateGoButton();
-    editBtn.style.display = focusMode ? "block" : "none";
 
     if (focusMode) {
         const navDisplay = strictModeCheckbox.checked ? "none" : "block";
@@ -513,11 +561,34 @@ function applyFocusUI() {
         button.style.visibility = onBreak ? "hidden" : "visible";
     });
 
-    const showTimer = focusMode && pomodoroOn;
-    timerDisplay.style.display = showTimer ? "block" : "none";
-    takeBreakBtn.style.display = showTimer ? "inline" : "none";
+    timerContainer.hidden = !(focusMode && pomodoroOn);
+    timerContainer.classList.toggle("on-break", onBreak);
     takeBreakBtn.textContent = pomo.phase === "focus" ? "Take a Break" : "Start Next Pomodoro";
+    phaseLabel.textContent = phaseName();
+    renderFocusTask();
     updateTimerDisplay();
+}
+
+function phaseName() {
+    if (pomo.phase === "focus") return "Focus";
+    if (pomo.phase !== "break") return "";
+    if (pomo.ended) return "Break over";
+    return pomo.breaks % 4 === 0 ? "Long break" : "Short break";
+}
+
+function updatePageTitle(now = Date.now()) {
+    if (!focusMode) {
+        document.title = baseTitle;
+        return;
+    }
+    const task = currentItem()?.text || "";
+    if (!pomodoroCheckbox.checked) {
+        document.title = `${task} · Planiteer`;
+    } else if (pomo.phase === "break") {
+        document.title = pomo.ended ? `Break over · ${task}` : `${formatDuration(remainingSeconds(now))} · Break`;
+    } else {
+        document.title = `${formatDuration(remainingSeconds(now))} · ${task}`;
+    }
 }
 
 function completeList() {
@@ -585,6 +656,7 @@ function startPhase(phase, seconds, startAt = Date.now(), { sound = true, switch
     pomo.phase = phase;
     pomo.endTime = startAt + seconds * 1000;
     pomo.paused = null;
+    pomo.duration = seconds;
     pomo.ended = false;
     if (switchTask) {
         const next = findUncompleted(1);
@@ -637,10 +709,20 @@ function takeBreakOrResume() {
     }
 }
 
+function phaseDuration() {
+    if (pomo.duration) return pomo.duration;
+    return pomo.phase === "break" ? breakSeconds() : readDuration(focusDurationInput) * 60;
+}
+
 function updateTimerDisplay(now = Date.now()) {
     const seconds = remainingSeconds(now);
-    const minutes = Math.floor(seconds / 60);
-    timerDisplay.textContent = `${String(minutes).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+    timerDisplay.textContent = formatDuration(seconds);
+    const fraction = Math.min(1, seconds / phaseDuration());
+    const arc = Math.max(0, RING_CIRCUMFERENCE * fraction - 2 * RING_CAP);
+    ringProgress.style.strokeDasharray = `${arc} ${RING_CIRCUMFERENCE}`;
+    ringProgress.style.strokeDashoffset = String(-RING_CAP);
+    ringProgress.style.opacity = fraction > 0 ? "1" : "0";
+    updatePageTitle(now);
 }
 
 function tick() {
@@ -655,33 +737,48 @@ function tick() {
     }
     if (focusMode) {
         updateTimerDisplay(now);
+        taskElapsedValue.textContent = formatDuration(currentItem()?.time || 0);
         saveState();
     }
 }
 
 // ---------------------------------------------------------- completed lists
 
-function formatTime(seconds) {
-    const total = Math.round(seconds);
-    const mins = Math.floor(total / 60);
-    const secs = total % 60;
-    return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+function formatDuration(seconds) {
+    const total = Math.max(0, Math.round(seconds));
+    const hours = Math.floor(total / 3600);
+    const mins = String(Math.floor((total % 3600) / 60)).padStart(2, "0");
+    const secs = String(total % 60).padStart(2, "0");
+    return hours > 0 ? `${hours}:${mins}:${secs}` : `${mins}:${secs}`;
 }
 
-function createTaskRow(name, time, extraClass) {
+function createSpan(className, text) {
+    const span = document.createElement("span");
+    span.className = className;
+    span.textContent = text;
+    return span;
+}
+
+function createTaskRow(name, time, maxTime, extraClass) {
     const row = document.createElement("div");
     row.className = extraClass ? `task-row ${extraClass}` : "task-row";
-    const nameSpan = document.createElement("span");
-    nameSpan.className = "task-name";
-    nameSpan.textContent = name;
-    const timeSpan = document.createElement("span");
-    timeSpan.className = "task-time";
-    timeSpan.textContent = formatTime(time);
-    row.append(nameSpan, timeSpan);
+    const bar = document.createElement("span");
+    if (maxTime !== null) {
+        bar.className = "task-bar";
+        const fill = createSpan("task-bar-fill", "");
+        fill.style.width = maxTime > 0 ? `${(time / maxTime) * 100}%` : "0";
+        bar.appendChild(fill);
+    }
+    row.append(createSpan("task-name", name), bar, createSpan("task-time", formatDuration(time)));
     return row;
 }
 
 function createCompletedListElement(completedListData) {
+    const tasks = completedListData.tasks;
+    const times = tasks.map(task => Number(task.timeSpent) || 0);
+    const totalTime = Number(completedListData.totalTime) || times.reduce((a, b) => a + b, 0);
+    const maxTime = Math.max(0, ...times);
+
     const entry = document.createElement("div");
     entry.className = "completed-entry";
 
@@ -692,16 +789,20 @@ function createCompletedListElement(completedListData) {
     toggle.type = "button";
     toggle.className = "completed-toggle";
     toggle.setAttribute("aria-expanded", "false");
-    toggle.textContent = `${completedListData.timestamp} (${completedListData.tasks.length})`;
+    const taskWord = tasks.length === 1 ? "task" : "tasks";
+    toggle.append(
+        createSpan("completed-date", completedListData.timestamp),
+        createSpan("completed-meta", `${tasks.length} ${taskWord} · ${formatDuration(totalTime)}`),
+    );
 
     const deleteButton = createIconButton("completed-delete-btn", "Delete completed list", "✖");
 
     const details = document.createElement("div");
     details.className = "completed-items";
-    completedListData.tasks.forEach((task, index) => {
-        details.appendChild(createTaskRow(`${index + 1}. ${task.name}`, Number(task.timeSpent) || 0));
+    tasks.forEach((task, index) => {
+        details.appendChild(createTaskRow(`${index + 1}. ${task.name}`, times[index], maxTime));
     });
-    details.appendChild(createTaskRow("Total time:", Number(completedListData.totalTime) || 0, "task-total"));
+    details.appendChild(createTaskRow("Total time", totalTime, null, "task-total"));
 
     toggle.addEventListener("click", () => {
         const open = toggle.getAttribute("aria-expanded") !== "true";
@@ -867,16 +968,6 @@ function setOffFireworks() {
 
 // ---------------------------------------------------------- layout & theme
 
-function isPhoneLayout() {
-    return window.innerWidth <= 430 || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-}
-
-function updateInputVisibility() {
-    const phone = isPhoneLayout();
-    inputContainer.style.display = !focusMode && !phone ? "flex" : "none";
-    inputContainerPhone.style.display = !focusMode && phone ? "flex" : "none";
-}
-
 function applyTheme(theme) {
     const dark = theme === "dark";
     document.body.classList.toggle("dark-theme", dark);
@@ -893,14 +984,8 @@ function showBackground(name) {
     document.body.style.backgroundImage = `url('assets/images/backgrounds/${name}.webp')`;
 }
 
-async function setBackground(theme) {
-    try {
-        backgroundData ??= await fetch("backgrounds.json").then(response => response.json());
-    } catch (error) {
-        console.error("Error fetching background images:", error);
-        return;
-    }
-    const names = [...(theme === "dark" ? backgroundData.dark : backgroundData.light)].sort();
+function setBackground(theme) {
+    const names = [...(theme === "dark" ? BACKGROUNDS.dark : BACKGROUNDS.light)].sort();
     backgroundSelector.replaceChildren(...names.map(name => new Option(name, name)));
 
     const saved = localStorage.getItem(backgroundStorageKey(theme));
@@ -909,38 +994,13 @@ async function setBackground(theme) {
     showBackground(selected);
 }
 
-// ---------------------------------------------------------- tooltips
-
-function closeTooltips(except) {
-    document.querySelectorAll(".help-icon.show").forEach(icon => {
-        if (icon !== except) icon.classList.remove("show");
-    });
-}
-
-document.querySelectorAll(".help-icon").forEach(icon => {
-    icon.addEventListener("click", event => {
-        event.preventDefault();
-        event.stopPropagation();
-        closeTooltips(icon);
-        icon.classList.toggle("show");
-    });
-});
-
-document.addEventListener("click", () => closeTooltips());
-
 // ---------------------------------------------------------- events
 
-window.addEventListener("resize", updateInputVisibility);
-
 itemInput.addEventListener("keydown", event => {
-    if (event.key === "Enter") addFromInput(itemInput);
+    if (event.key === "Enter") addFromInput();
 });
-itemInputPhone.addEventListener("keydown", event => {
-    if (event.key === "Enter") addFromInput(itemInputPhone);
-});
-addItemBtn.addEventListener("click", () => addFromInput(itemInputPhone));
+addItemBtn.addEventListener("click", addFromInput);
 pasteBtn.addEventListener("click", showPasteDropdown);
-pasteBtnPhone.addEventListener("click", showPasteDropdown);
 $("saveTasksBtn").addEventListener("click", savePastedTasks);
 $("cancelPasteBtn").addEventListener("click", hidePasteDropdown);
 
@@ -976,7 +1036,7 @@ backgroundSelector.addEventListener("change", () => {
 });
 
 pomodoroCheckbox.addEventListener("change", () => {
-    updatePomodoroSettingsLink();
+    updatePomodoroSettingsVisibility();
     saveState();
 });
 
@@ -994,17 +1054,8 @@ DURATION_DEFAULTS.forEach((fallback, input) => {
     });
 });
 
-toggleSettingsBtn.addEventListener("click", () => {
-    const open = pomodoroSettings.classList.toggle("open");
-    toggleSettingsBtn.setAttribute("aria-expanded", String(open));
-});
-
-function updatePomodoroSettingsLink() {
-    settingsLink.style.visibility = pomodoroCheckbox.checked ? "visible" : "hidden";
-    if (!pomodoroCheckbox.checked) {
-        pomodoroSettings.classList.remove("open");
-        toggleSettingsBtn.setAttribute("aria-expanded", "false");
-    }
+function updatePomodoroSettingsVisibility() {
+    pomodoroSettings.hidden = !pomodoroCheckbox.checked;
 }
 
 Sortable.create(todoList, {
@@ -1023,7 +1074,7 @@ function init() {
     loadState();
     renderCompletedLists();
     renderList();
-    updatePomodoroSettingsLink();
+    updatePomodoroSettingsVisibility();
 
     if (focusMode) resumeFocusMode();
     applyFocusUI();

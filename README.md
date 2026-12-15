@@ -14,4 +14,6 @@
 - Optional - Automatically start pomodoros after a break and/or automatically switch tasks on next pomodoro
 - Optional - Pick from one of 32 wallpapers to customize your experience
 - Export and import your lists, history and settings as a JSON backup file
-- Built-in help: click the "?" button in the top-left corner
+- Built-in help: click the "?" button in the top-left corner; settings live behind the gear in the top-right
+- Distraction-free focus view with progress through the list, a countdown ring, and the timer in the browser tab title
+- Completed lists show task count, total time and a bar per task

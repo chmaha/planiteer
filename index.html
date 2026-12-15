@@ -12,48 +12,138 @@
 </head>
 
 <body>
-    <div class="backgroundSelector hiddenWhenFocused">
-        <label for="backgroundSelector">Theme:</label>
-        <select id="backgroundSelector">
-            <option value="" disabled selected>Select Background</option>
-        </select>
-    </div>
     <div class="main-content">
-        <div class="hiddenWhenFocused" id="theme-switch">
-            <input type="checkbox" id="darkModeToggle">
-            <label for="darkModeToggle">Dark Mode</label>
+        <button type="button" id="helpBtn" class="corner-btn hiddenWhenFocused" popovertarget="helpPopup" aria-label="Help" title="Help">?</button>
+        <button type="button" id="settingsBtn" class="corner-btn hiddenWhenFocused" popovertarget="settingsPopup" aria-label="Settings" title="Settings"><i class="fas fa-gear" aria-hidden="true"></i></button>
+
+        <img id="logo" src="assets/images/planiteer.webp" alt="Planiteer Logo">
+
+        <section id="listView">
+            <div class="input-container">
+                <input type="text" id="itemInput" placeholder="Add a task and press Enter…" aria-label="New task">
+                <div class="input-buttons">
+                    <button type="button" id="addItemBtn">Add</button>
+                    <button type="button" id="pasteBtn">Paste List</button>
+                </div>
+            </div>
+            <div id="pasteDropdown" style="display: none;">
+                <textarea id="pasteInput" aria-label="Tasks to add, one per line"
+                    placeholder="Paste your task list here. Each line will be treated as a new task..."></textarea>
+                <span id="pasteControls">
+                    <button type="button" id="saveTasksBtn">Add</button>
+                    <button type="button" id="cancelPasteBtn">Cancel</button>
+                </span>
+            </div>
+
+            <ul id="todoList"></ul>
+
+            <button type="button" id="goBtn">Go</button>
+
+            <div id="completedTasksContainer"></div>
+            <button type="button" id="clearCompletedBtn">Clear All Completed Lists</button>
+            <div id="dataControls">
+                <button type="button" id="exportBtn">Export Data</button>
+                <button type="button" id="importBtn">Import Data</button>
+                <input type="file" id="importInput" accept="application/json,.json" hidden>
+            </div>
+        </section>
+
+        <section id="focusView" hidden>
+            <p id="focusProgressText"></p>
+            <div id="focusProgressBar" role="progressbar" aria-label="Tasks completed" aria-valuemin="0">
+                <span id="focusProgressFill"></span>
+            </div>
+            <h2 id="focusTaskName" aria-live="polite"></h2>
+            <p id="taskElapsed">Time on this task: <span id="taskElapsedValue">00:00</span></p>
+
+            <div id="timerContainer" hidden>
+                <p id="phaseLabel">Focus</p>
+                <div id="timerRing">
+                    <svg viewBox="0 0 120 120" aria-hidden="true">
+                        <circle class="ring-track" cx="60" cy="60" r="54"></circle>
+                        <circle id="ringProgress" class="ring-progress" cx="60" cy="60" r="54"></circle>
+                    </svg>
+                    <div id="timerDisplay" role="timer">00:00</div>
+                </div>
+                <button type="button" id="takeBreakBtn">Take a Break</button>
+            </div>
+
+            <div id="controls">
+                <button type="button" id="prevBtn">Previous</button>
+                <button type="button" id="doneBtn">Complete Task</button>
+                <button type="button" id="nextBtn">Next</button>
+            </div>
+            <button type="button" id="editBtn">Edit List</button>
+        </section>
+
+        <div id="settingsPopup" class="panel-popup" popover role="dialog" aria-labelledby="settingsTitle">
+            <div class="popup-header">
+                <h2 id="settingsTitle">Settings</h2>
+                <button type="button" class="popup-close" popovertarget="settingsPopup" popovertargetaction="hide" aria-label="Close settings" autofocus>&times;</button>
+            </div>
+
+            <h3>Appearance</h3>
+            <div class="setting-row">
+                <label for="backgroundSelector">Wallpaper</label>
+                <select id="backgroundSelector"></select>
+            </div>
+            <label class="setting-toggle"><input type="checkbox" id="darkModeToggle"> Dark mode</label>
+            <label class="setting-toggle"><input type="checkbox" id="soundsToggle" checked> Sounds</label>
+
+            <h3>Focus</h3>
+            <label class="setting-toggle">
+                <input type="checkbox" id="strictModeCheckbox"> Strict mode
+                <span class="setting-hint">Hides Previous and Next so you can't skip tasks.</span>
+            </label>
+            <label class="setting-toggle">
+                <input type="checkbox" id="pomodoroCheckbox"> Pomodoro timer
+                <span class="setting-hint">Focus periods with breaks in between. Every 4th break is a long one.</span>
+            </label>
+            <div id="pomodoroSettings" hidden>
+                <div class="duration-row">
+                    <label for="focusDuration">Focus (minutes)</label>
+                    <input type="number" id="focusDuration" min="1" value="25">
+                </div>
+                <div class="duration-row">
+                    <label for="shortBreakDuration">Short break (minutes)</label>
+                    <input type="number" id="shortBreakDuration" min="1" value="5">
+                </div>
+                <div class="duration-row">
+                    <label for="longBreakDuration">Long break (minutes)</label>
+                    <input type="number" id="longBreakDuration" min="1" value="15">
+                </div>
+                <label class="setting-toggle"><input type="checkbox" id="autoStartNextPomodoro"> Start the next pomodoro automatically after a break</label>
+                <label class="setting-toggle"><input type="checkbox" id="autoSwitchToNextTask"> Move to the next task with each new pomodoro</label>
+            </div>
         </div>
-        <div class="hiddenWhenFocused" id="sounds-switch">
-            <input type="checkbox" id="soundsToggle" checked>
-            <label for="soundsToggle">Sounds</label>
-        </div>
-        <button type="button" id="helpBtn" class="hiddenWhenFocused" popovertarget="helpPopup" aria-label="Help">?</button>
-        <div id="helpPopup" popover role="dialog" aria-labelledby="helpTitle">
-            <div class="help-header">
+
+        <div id="helpPopup" class="panel-popup" popover role="dialog" aria-labelledby="helpTitle">
+            <div class="popup-header">
                 <h2 id="helpTitle">How to use Planiteer</h2>
-                <button type="button" class="help-close" popovertarget="helpPopup" popovertargetaction="hide" aria-label="Close help" autofocus>&times;</button>
+                <button type="button" class="popup-close" popovertarget="helpPopup" popovertargetaction="hide" aria-label="Close help" autofocus>&times;</button>
             </div>
             <h3>Build your list</h3>
             <ul>
-                <li>Type a task and press <kbd>Enter</kbd> (or tap <strong>Add</strong> on a phone).</li>
-                <li><strong>Clipboard Paste</strong> adds many tasks at once: one task per line.</li>
+                <li>Type a task and press <kbd>Enter</kbd> or click <strong>Add</strong>.</li>
+                <li><strong>Paste List</strong> adds many tasks at once: one task per line.</li>
                 <li>Drag the <i class="fas fa-arrows-alt" aria-hidden="true"></i> handle to reorder (or focus it with <kbd>Tab</kbd> and use the <kbd>↑</kbd> <kbd>↓</kbd> keys).</li>
                 <li>Click ✏️ to rename a task (<kbd>Enter</kbd> saves, <kbd>Esc</kbd> cancels) and ✖ to delete it.</li>
             </ul>
             <h3>Focus session</h3>
             <ul>
-                <li>Press <strong>Go</strong> to see one task at a time.</li>
+                <li>Press <strong>Go</strong> to see one task at a time, with your progress through the list.</li>
                 <li><strong>Complete Task</strong> marks it done and moves to the next unfinished task.</li>
                 <li><strong>Previous</strong> / <strong>Next</strong> skip between unfinished tasks.</li>
                 <li>Something urgent came up? Press <strong>Edit List</strong>, change the list, then <strong>Go</strong> to carry on from the first unfinished task. The Pomodoro timer pauses while you edit.</li>
+                <li>The browser tab shows the current task and the time left, so you can keep an eye on it from other tabs.</li>
                 <li>Finishing every task celebrates and saves the list with its timings.</li>
             </ul>
-            <h3>Options</h3>
+            <h3>Settings <i class="fas fa-gear" aria-hidden="true"></i></h3>
             <ul>
-                <li><strong>Strict Mode</strong> hides Previous and Next so you stay on the current task.</li>
-                <li><strong>Pomodoro Timer</strong> alternates focus time and breaks. Every 4th break is a long one. Set the durations under <strong>Settings</strong>, where you can also start pomodoros automatically after a break and move on to the next task with each new pomodoro.</li>
+                <li><strong>Strict mode</strong> hides Previous and Next so you stay on the current task.</li>
+                <li><strong>Pomodoro timer</strong> alternates focus time and breaks. Every 4th break is a long one. You can set the durations, start pomodoros automatically after a break and move on to the next task with each new pomodoro.</li>
                 <li>Allow browser notifications to get an alert when a focus period or break ends.</li>
-                <li>Choose a <strong>Theme</strong> wallpaper, Dark Mode, and whether to play sounds.</li>
+                <li>Pick a wallpaper, dark mode, and whether to play sounds.</li>
             </ul>
             <h3>Completed lists &amp; backups</h3>
             <ul>
@@ -61,88 +151,6 @@
                 <li><strong>Export Data</strong> saves your lists, history and settings to a file. <strong>Import Data</strong> restores that file, here or in another browser.</li>
             </ul>
             <p class="help-note">Your data is stored only in this browser. Clearing site data removes it, so export a backup now and then.</p>
-        </div>
-        <img id="logo" src="assets/images/planiteer.webp" alt="Planiteer Logo">
-        <div class="hiddenWhenFocused">
-            <label for="strictModeCheckbox">
-                <input type="checkbox" id="strictModeCheckbox" />
-                Strict Mode
-                <button type="button" class="help-icon" aria-label="About Strict Mode" aria-describedby="strictTip">?<span class="tooltip-text" id="strictTip" role="tooltip">Hides previous and next buttons to prevent skipping between tasks</span></button>
-            </label>
-        </div>
-        <div class="hiddenWhenFocused" id="pomodoroSection">
-            <label style="display: inline;">
-                <input type="checkbox" id="pomodoroCheckbox"> Pomodoro Timer
-                <button type="button" class="help-icon" aria-label="About the Pomodoro Timer" aria-describedby="pomodoroTip">?<span class="tooltip-text" id="pomodoroTip" role="tooltip">Enable a focus timer and scheduled breaks</span></button>
-            </label>
-            <span id="settingsLink">
-                <button type="button" id="toggleSettings" aria-expanded="false" aria-controls="pomodoroSettings">Settings</button>
-            </span>
-            <div id="pomodoroSettings">
-                <label for="focusDuration">Focus Duration (minutes):</label>
-                <input type="number" id="focusDuration" min="1" value="25">
-
-                <label for="shortBreakDuration">Short Break Duration (minutes):</label>
-                <input type="number" id="shortBreakDuration" min="1" value="5">
-
-                <label for="longBreakDuration">Long Break Duration (minutes):</label>
-                <input type="number" id="longBreakDuration" min="1" value="15">
-
-                <label>
-                    <input type="checkbox" id="autoStartNextPomodoro"> Auto start pomodoros after break
-                </label>
-
-                <label>
-                    <input type="checkbox" id="autoSwitchToNextTask"> Auto switch tasks when starting next pomodoro
-                </label>
-            </div>
-        </div>
-
-        <div class="input-container">
-            <input type="text" id="itemInput" placeholder="Enter a to-do item and press return…">
-            <button id="pasteBtn">Clipboard Paste</button>
-        </div>
-        <div class="input-container-phone">
-            <input type="text" id="itemInput-phone" placeholder="Enter a to-do item">
-            <div id="buttonContainer">
-                <button id="addItemBtn">Add</button>
-                <button id="pasteBtn-phone">Clipboard Paste</button>
-            </div>
-        </div>
-        <div>
-            <button id="editBtn" style="display: none;">Edit List</button>
-        </div>
-        <div id="pasteDropdown" style="display: none;">
-            <textarea id="pasteInput"
-                placeholder="Paste your task list here. Each line will be treated as a new task..."></textarea>
-            <span id="pasteControls">
-                <button id="saveTasksBtn">Add</button>
-                <button id="cancelPasteBtn">Cancel</button>
-            </span>
-        </div>
-
-        <ul id="todoList"></ul>
-
-        <button id="goBtn">Go</button>
-
-        <div id="controls">
-            <button id="prevBtn">Previous</button>
-            <button id="doneBtn">Complete Task</button>
-            <button id="nextBtn">Next</button>
-        </div>
-
-        <div id="timerContainer">
-            <div id="timerDisplay">00:00</div>
-            <button id="takeBreakBtn">Take a Break</button>
-        </div>
-        <div class="hiddenWhenFocused">
-            <div id="completedTasksContainer"></div>
-            <button id="clearCompletedBtn">Clear All Completed Items</button>
-            <div id="dataControls">
-                <button type="button" id="exportBtn">Export Data</button>
-                <button type="button" id="importBtn">Import Data</button>
-                <input type="file" id="importInput" accept="application/json,.json" hidden>
-            </div>
         </div>
     </div>
     <div class="donate-container hiddenWhenFocused">
