@@ -27,26 +27,56 @@
             <input type="checkbox" id="soundsToggle" checked>
             <label for="soundsToggle">Sounds</label>
         </div>
-        <div id="confetti-container"></div>
+        <button type="button" id="helpBtn" class="hiddenWhenFocused" popovertarget="helpPopup" aria-label="Help">?</button>
+        <div id="helpPopup" popover role="dialog" aria-labelledby="helpTitle">
+            <div class="help-header">
+                <h2 id="helpTitle">How to use Planiteer</h2>
+                <button type="button" class="help-close" popovertarget="helpPopup" popovertargetaction="hide" aria-label="Close help" autofocus>&times;</button>
+            </div>
+            <h3>Build your list</h3>
+            <ul>
+                <li>Type a task and press <kbd>Enter</kbd> (or tap <strong>Add</strong> on a phone).</li>
+                <li><strong>Clipboard Paste</strong> adds many tasks at once: one task per line.</li>
+                <li>Drag the <i class="fas fa-arrows-alt" aria-hidden="true"></i> handle to reorder (or focus it with <kbd>Tab</kbd> and use the <kbd>↑</kbd> <kbd>↓</kbd> keys).</li>
+                <li>Click ✏️ to rename a task (<kbd>Enter</kbd> saves, <kbd>Esc</kbd> cancels) and ✖ to delete it.</li>
+            </ul>
+            <h3>Focus session</h3>
+            <ul>
+                <li>Press <strong>Go</strong> to see one task at a time.</li>
+                <li><strong>Complete Task</strong> marks it done and moves to the next unfinished task.</li>
+                <li><strong>Previous</strong> / <strong>Next</strong> skip between unfinished tasks.</li>
+                <li>Something urgent came up? Press <strong>Edit List</strong>, change the list, then <strong>Go</strong> to carry on from the first unfinished task. The Pomodoro timer pauses while you edit.</li>
+                <li>Finishing every task celebrates and saves the list with its timings.</li>
+            </ul>
+            <h3>Options</h3>
+            <ul>
+                <li><strong>Strict Mode</strong> hides Previous and Next so you stay on the current task.</li>
+                <li><strong>Pomodoro Timer</strong> alternates focus time and breaks. Every 4th break is a long one. Set the durations under <strong>Settings</strong>, where you can also start pomodoros automatically after a break and move on to the next task with each new pomodoro.</li>
+                <li>Allow browser notifications to get an alert when a focus period or break ends.</li>
+                <li>Choose a <strong>Theme</strong> wallpaper, Dark Mode, and whether to play sounds.</li>
+            </ul>
+            <h3>Completed lists &amp; backups</h3>
+            <ul>
+                <li>Click a completed list to see how long each task took.</li>
+                <li><strong>Export Data</strong> saves your lists, history and settings to a file. <strong>Import Data</strong> restores that file, here or in another browser.</li>
+            </ul>
+            <p class="help-note">Your data is stored only in this browser. Clearing site data removes it, so export a backup now and then.</p>
+        </div>
         <img id="logo" src="assets/images/planiteer.webp" alt="Planiteer Logo">
         <div class="hiddenWhenFocused">
             <label for="strictModeCheckbox">
                 <input type="checkbox" id="strictModeCheckbox" />
                 Strict Mode
-                <span class="help-icon">?
-                    <span class="tooltip-text">Hides previous and next buttons to prevent skipping between tasks</span>
-                </span>
+                <button type="button" class="help-icon" aria-label="About Strict Mode" aria-describedby="strictTip">?<span class="tooltip-text" id="strictTip" role="tooltip">Hides previous and next buttons to prevent skipping between tasks</span></button>
             </label>
         </div>
         <div class="hiddenWhenFocused" id="pomodoroSection">
             <label style="display: inline;">
                 <input type="checkbox" id="pomodoroCheckbox"> Pomodoro Timer
-                <span class="help-icon">?
-                    <span class="tooltip-text">Enable a focus timer and scheduled breaks</span>
-                </span>
+                <button type="button" class="help-icon" aria-label="About the Pomodoro Timer" aria-describedby="pomodoroTip">?<span class="tooltip-text" id="pomodoroTip" role="tooltip">Enable a focus timer and scheduled breaks</span></button>
             </label>
             <span id="settingsLink">
-                <a href="#" id="toggleSettings">Settings</a>
+                <button type="button" id="toggleSettings" aria-expanded="false" aria-controls="pomodoroSettings">Settings</button>
             </span>
             <div id="pomodoroSettings">
                 <label for="focusDuration">Focus Duration (minutes):</label>
@@ -108,10 +138,15 @@
         <div class="hiddenWhenFocused">
             <div id="completedTasksContainer"></div>
             <button id="clearCompletedBtn">Clear All Completed Items</button>
+            <div id="dataControls">
+                <button type="button" id="exportBtn">Export Data</button>
+                <button type="button" id="importBtn">Import Data</button>
+                <input type="file" id="importInput" accept="application/json,.json" hidden>
+            </div>
         </div>
     </div>
     <div class="donate-container hiddenWhenFocused">
-        <a href="https://paypal.me/reaclassical" target="_blank" class="donate-link">Donate via PayPal</a>
+        <a href="https://www.paypal.com/donate/?hosted_button_id=AG386BGS42BJN" target="_blank" class="donate-link">Donate via PayPal</a>
     </div>
     <script src="assets/JS/tsparticles.confetti.bundle.min.js"></script>
     <script src="assets/JS/Sortable.min.js"></script>

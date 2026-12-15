@@ -78,8 +78,12 @@ body {
 }
 
 .help-icon {
+    font-family: inherit;
     font-size: 0.8em;
     color: #007BFF;
+    background: transparent;
+    border: none;
+    padding: 0 2px;
     cursor: pointer;
     vertical-align: super;
     position: relative;
@@ -95,15 +99,27 @@ body {
     color: white;
     padding: 5px;
     border-radius: 5px;
-    white-space: nowrap;
+    width: max-content;
+    max-width: 220px;
+    white-space: normal;
+    text-align: left;
+    font-size: 0.9rem;
     z-index: 10;
     opacity: 0;
     transition: opacity 0.3s;
     pointer-events: none;
 }
 
-.help-icon:hover .tooltip-text {
+.help-icon:hover .tooltip-text,
+.help-icon:focus-visible .tooltip-text,
+.help-icon.show .tooltip-text {
     opacity: 1;
+}
+
+.dark-theme .help-icon {
+    background: transparent;
+    border: none;
+    color: #5aa9ff;
 }
 
 #strictModeCheckbox {
@@ -117,6 +133,10 @@ body {
     padding: 10px;
     border: 1px solid #ccc;
     background-color: #f9f9f9;
+}
+
+#pomodoroSettings.open {
+    display: block;
 }
 
 #pomodoroSettings label {
@@ -136,13 +156,17 @@ body {
 
 }
 
-#settingsLink {
+#toggleSettings {
+    font: inherit;
+    padding: 0;
+    border: none;
+    background: transparent;
     cursor: pointer;
     color: blue;
     text-decoration: underline;
 }
 
-#settingsLink:hover {
+#toggleSettings:hover {
     text-decoration: none;
 }
 
@@ -192,7 +216,6 @@ button {
 }
 
 #itemInput-phone {
-    display: none;
     flex-grow: 1;
     padding: 10px;
     font-size: 16px;
@@ -206,6 +229,7 @@ button {
 }
 
 #addItemBtn {
+    display: flex;
     padding-top: 10px;
     justify-content: center;
     min-width: 50%;
@@ -216,6 +240,7 @@ button {
 }
 
 #pasteBtn {
+    display: flex;
     margin-left: 10px;
     padding: 10px;
     font-size: 16px;
@@ -223,7 +248,7 @@ button {
 }
 
 #pasteBtn-phone {
-    display: none;
+    display: flex;
     justify-content: center;
     min-width: 45%;
     padding: 10px;
@@ -281,6 +306,30 @@ button {
 .handle {
     cursor: grab;
     margin-right: 10px;
+}
+
+.icon-btn,
+.dark-theme .icon-btn {
+    font: inherit;
+    background: transparent;
+    border: none;
+    padding: 5px;
+    cursor: pointer;
+}
+
+#todoList.focusing li {
+    display: none;
+}
+
+#todoList.focusing li.current {
+    display: flex;
+}
+
+#todoList.focusing .handle,
+#todoList.focusing .edit-text-btn,
+#todoList.focusing .todo-delete-btn,
+#todoList li.done .edit-text-btn {
+    display: none;
 }
 
 #todoList li .number {
@@ -381,10 +430,33 @@ button {
 }
 
 .completed-list {
+    display: flex;
+    align-items: center;
+    margin: 20px 0;
+}
+
+.completed-toggle {
+    font: inherit;
+    padding: 0;
+    border: none;
+    background: transparent;
+    text-align: left;
     cursor: pointer;
     color: blue;
     text-decoration: underline;
-    margin: 20px 0;
+}
+
+#dataControls {
+    display: flex;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+#dataControls button {
+    flex: 1;
+    font-size: 14px;
+    padding: 3px;
+    cursor: pointer;
 }
 
 .completed-items {
@@ -416,22 +488,14 @@ button {
     box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.6);
 }
 
-.dark-theme .todo-item {
-    color: #464242;
-}
-
 .dark-theme #todoList li {
-    padding: 10px;
-    margin-bottom: 5px;
     background-color: #3b3737;
-    cursor: move;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
 }
 
-.dark-theme .completed-list {
+.dark-theme .completed-toggle {
     color: #797676;
+    background: transparent;
+    border: none;
 }
 
 .dark-theme .todo-delete-btn,
@@ -446,6 +510,8 @@ button {
 
 .dark-theme #toggleSettings {
     color: #797676;
+    background: transparent;
+    border: none;
 }
 
 .completed-items {
@@ -527,4 +593,119 @@ button {
     #logo {
         margin-top: 25px;
     }
+}
+#helpBtn {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid #007BFF;
+    border-radius: 50%;
+    background-color: transparent;
+    color: #007BFF;
+    font-size: 16px;
+    font-weight: bold;
+    line-height: 1;
+    cursor: pointer;
+}
+
+#helpBtn:hover,
+#helpBtn:focus-visible {
+    background-color: #007BFF;
+    color: #FFFFFF;
+}
+
+#helpPopup {
+    width: min(460px, calc(100vw - 40px));
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+    padding: 20px;
+    border: none;
+    border-radius: 8px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    background-color: #FFFFFF;
+    color: #222222;
+    font-family: "IBM Plex Sans", sans-serif;
+    font-size: 0.9em;
+    line-height: 1.4;
+}
+
+#helpPopup::backdrop {
+    background-color: rgba(0, 0, 0, 0.4);
+}
+
+#helpPopup .help-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+#helpPopup h2 {
+    margin: 0;
+    font-size: 1.3em;
+}
+
+#helpPopup h3 {
+    margin: 16px 0 4px;
+    font-size: 1em;
+}
+
+#helpPopup ul {
+    margin: 0;
+    padding-left: 20px;
+}
+
+#helpPopup kbd {
+    padding: 0 4px;
+    border: 1px solid #999999;
+    border-radius: 3px;
+    font-size: 0.9em;
+}
+
+#helpPopup .help-close {
+    border: none;
+    background: transparent;
+    color: inherit;
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+#helpPopup .help-note {
+    margin: 16px 0 0;
+    font-size: 0.85em;
+    color: #666666;
+}
+
+.dark-theme #helpBtn {
+    border-color: #797676;
+    background-color: transparent;
+    color: #bdbdbd;
+}
+
+.dark-theme #helpBtn:hover,
+.dark-theme #helpBtn:focus-visible {
+    background-color: #797676;
+    color: #1e1e1e;
+}
+
+.dark-theme #helpPopup {
+    background-color: #1e1e1e;
+    color: #bdbdbd;
+}
+
+.dark-theme #helpPopup .help-close {
+    border: none;
+    background: transparent;
+    color: #bdbdbd;
+}
+
+.dark-theme #helpPopup .help-note {
+    color: #8a8a8a;
+}
+
+.dark-theme #helpPopup kbd {
+    border-color: #666666;
 }
